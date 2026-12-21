@@ -43,8 +43,10 @@ def nextnote(context, temperature=1.0):
 
 
 def main():
+    test = [0,4,7,11]
+    print()
     catalog = Path("tracks/bach/")
-
+    a = None
     for element in catalog.rglob("*.mid"):
         if element.is_file():
             print(element.name)
@@ -54,18 +56,17 @@ def main():
             except ValueError:
                 print(element.name,"is invalid, omitting from training")
                 continue
-            generate_counts(sequence.intervals(a), 2)
+            generate_counts(sequence.chords(a), 2)
 
 
-    # lastnotes = [(9, 512), (7, 512), (6, 512)]
-    currnote = 6 # A
-    lastintervals = [(-2, 512), (-2, 512)]
+    currnote = 7 # G
+    lastnotes = [(2, "min"), (5, "7")] # ii V7 (expected I or i)
     for _ in range(16):
-        nextnoteval = nextnote(tuple(lastintervals), 0.1)
-        currnote += nextnoteval[0]
-        print("Note:", lastintervals, ":", notes[currnote % 12], nextnoteval[1])
-        lastintervals.append(nextnoteval)
-        lastintervals.pop(0)
+        nextnoteval = nextnote(tuple(lastnotes), 0.5)
+        currnote = (currnote + nextnoteval[0]) % 12
+        print("Note:", lastnotes, ":", notes[currnote % 12], nextnoteval[1])
+        lastnotes.append(nextnoteval)
+        lastnotes.pop(0)
 
 if __name__ == '__main__':
     main()
