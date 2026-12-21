@@ -43,27 +43,31 @@ def nextnote(context, temperature=1.0):
 
 
 def main():
-    test = [0,4,7,11]
-    print()
-    catalog = Path("tracks/bach/")
-    a = None
-    for element in catalog.rglob("*.mid"):
-        if element.is_file():
-            print(element.name)
-            a = MidiFile(str(element))
-            try:
-                a.parse()
-            except ValueError:
-                print(element.name,"is invalid, omitting from training")
-                continue
-            generate_counts(sequence.chords(a), 2)
+    # catalog = Path("tracks/bach/")
+    # a = None
+    # for element in catalog.rglob("*.mid"):
+    #     if element.is_file():
+    #         print(element.name)
+    #         a = MidiFile(str(element))
+    #         try:
+    #             a.parse()
+    #         except ValueError:
+    #             print(element.name,"is invalid, omitting from training")
+    #             continue
+    #         generate_counts(sequence.chords(a), 2)
 
+    a = MidiFile("tracks/bach/chorales/01ausmei.mid")
+    a.parse()
+
+    generate_counts(sequence.chords(a), 2)
 
     currnote = 7 # G
-    lastnotes = [(2, "min"), (5, "7")] # ii V7 (expected I or i)
+    lastnotes = [(2, "min"), (4, "maj")] # ii V (expected (7, "maj") -> I)
+    # lastnotes = [(0,"maj"), (5, "maj"), (2, "maj")] # I IV V (expected (5, "maj") -> I)
     for _ in range(16):
         nextnoteval = nextnote(tuple(lastnotes), 0.5)
         currnote = (currnote + nextnoteval[0]) % 12
+        # currnote = nextnoteval[0]
         print("Note:", lastnotes, ":", notes[currnote % 12], nextnoteval[1])
         lastnotes.append(nextnoteval)
         lastnotes.pop(0)

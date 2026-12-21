@@ -51,7 +51,7 @@ def closestmatch(notes):
     highestmatch = 0
     for root in range(0,12):
         for name, pattern in chordpatterns.items():
-            dotproduct = dot(pattern, vector) - 0.1*sum(vector)
+            dotproduct = dot(pattern, vector) - 0.1*sum(pattern)
             if dotproduct > highestmatch:
                 highestmatch = dotproduct
                 bestpattern = (root, name)
@@ -113,6 +113,8 @@ def chords(song, snap_ticks=128, step_ticks=256):
             recognized_chords.append((root, name)) # , delta))
 
     states = []
+    # for chord in recognized_chords:
+    #     states.append((chord[0], chord[1]))
     for i in range(1, len(recognized_chords)):
         # prev_root, _, _ = recognized_chords[i - 1]
         prev_root, _ = recognized_chords[i - 1]
