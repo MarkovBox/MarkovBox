@@ -1,9 +1,25 @@
 #pragma once
 
+#include "Control/adsr.h"
+
 class Operator {
 public:
     void Init(float sampleRate);
     void Reset();
+
+    void NoteOn();
+    void NoteOff();
+    bool IsEnvelopeRunning() const;
+
+    void SetAttack(float seconds);
+    void SetDecay(float seconds);
+    void SetSustain(float level);
+    void SetRelease(float seconds);
+
+    float GetAttack() const;
+    float GetDecay() const;
+    float GetSustain() const;
+    float GetRelease() const;
 
     void SetRatio(float ratio);
     void SetFixedHz(float hz);
@@ -29,6 +45,13 @@ private:
     static bool tableReady_;
 
     static void EnsureTable();
+
+    daisysp::Adsr envelope_;
+    bool gate_ = false;
+    float attack_ = 0.005f;
+    float decay_ = 0.100f;
+    float sustain_ = 0.7f;
+    float release_ = 0.200f;
 
     float sampleRate_ = 48000.0f;
     float ratio_ = 1.0f;

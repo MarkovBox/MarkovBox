@@ -4,6 +4,10 @@
 
 namespace {
 constexpr float kTwoPi = 6.28318530717958647692f;
+constexpr float kDefaultAttack = 0.005f;
+constexpr float kDefaultDecay = 0.100f;
+constexpr float kDefaultSustain = 0.7f;
+constexpr float kDefaultRelease = 0.200f;
 }
 
 float Operator::table_[Operator::kTableSize + 1];
@@ -16,6 +20,19 @@ void Operator::Init(float sampleRate)
     fixedHz_ = 440.0f;
     useFixed_ = false;
     level_ = 1.0f;
+
+    attack_ = kDefaultAttack;
+    decay_ = kDefaultDecay;
+    sustain_ = kDefaultSustain;
+    release_ = kDefaultRelease;
+
+    envelope_.Init(sampleRate_, 1);
+    envelope_.SetAttackTime(attack_);
+    envelope_.SetDecayTime(decay_);
+    envelope_.SetSustainLevel(sustain_);
+    envelope_.SetReleaseTime(release_);
+    gate_ = false;
+
     EnsureTable();
     Reset();
 }
@@ -23,6 +40,71 @@ void Operator::Init(float sampleRate)
 void Operator::Reset()
 {
     phase_ = 0.0f;
+}
+
+void Operator::NoteOn()
+{
+    gate_ = true;
+    Reset();
+    envelope_.Retrigger(false);
+}
+
+void Operator::NoteOff()
+{
+    gate_ = false;
+}
+
+bool Operator::IsEnvelopeRunning() const
+{
+    return gate_ || envelope_.IsRunning();
+}
+
+void Operator::SetAttack(float seconds)
+{
+    attack_ = seconds > 0.0f ? seconds : 0.0f;
+    envelope_.SetAttackTime(attack_);
+}
+
+void Operator::SetDecay(float seconds)
+{
+    decay_ = seconds > 0.0f ? seconds : 0.0f;
+    envelope_.SetDecayTime(decay_);
+}
+
+void Operator::SetSustain(float level)
+{
+    if(level < 0.0f)
+        level = 0.0f;
+    if(level > 1.0f)
+        level = 1.0f;
+    sustain_ = level;
+    envelope_.SetSustainLevel(sustain_);
+}
+
+void Operator::SetRelease(float seconds)
+{
+    release_ = seconds > 0.0f ? seconds : 0.0f;
+    envelope_.SetReleaseTime(release_);
+}
+
+float Operator::GetAttack() const
+{
+    return attack_;
+}
+
+float Operator::GetDecay() const
+{
+    return decay_;
+}
+
+float Operator::GetSustain() const
+{
+    return sustain_;
+}
+
+float Operator::GetRelease() const
+{
+    return release_;
 }
 
 void Operator::SetRatio(float ratio)
@@ -74,10 +156,11 @@ float Operator::Process(float baseHz, float phaseMod)
 {
     EnsureTable();
 
+    float env = envelope_.Process(gate_);
     phase_ += GetFrequency(baseHz) / sampleRate_;
     phase_ -= std::floor(phase_);
 
-    return CalculateSine(phase_ * kTwoPi + phaseMod) * level_;
+    return CalculateSine(phase_ * kTwoPi + phaseMod) * level_ * env;
 }
 
 float Operator::CalculateSine(float radians)

@@ -23,4 +23,5 @@ private:
     float baseHz_ = 440.0f;
     float volume_ = 1.0f;
     bool active_ = false;
+    bool gate_ = false;
 };

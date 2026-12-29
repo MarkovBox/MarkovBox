@@ -6,6 +6,7 @@ void FMVoice::Init(float sampleRate)
     baseHz_ = 440.0f;
     volume_ = 1.0f;
     active_ = false;
+    gate_ = false;
 
     for(int i = 0; i < kOperatorCount; ++i)
         operators_[i].Init(sampleRate_);
@@ -14,16 +15,20 @@ void FMVoice::Init(float sampleRate)
 void FMVoice::NoteOn(float frequencyHz)
 {
     baseHz_ = frequencyHz > 0.0f ? frequencyHz : 0.0f;
+    gate_ = true;
 
     for(int i = 0; i < kOperatorCount; ++i)
-        operators_[i].Reset();
+        operators_[i].NoteOn();
 
     active_ = true;
 }
 
 void FMVoice::NoteOff()
 {
-    active_ = false;
+    gate_ = false;
+
+    for(int i = 0; i < kOperatorCount; ++i)
+        operators_[i].NoteOff();
 }
 
 void FMVoice::SetVolume(float volume)
@@ -59,6 +64,16 @@ float FMVoice::Process()
         signal = operators_[i].Process(baseHz_, phaseMod);
         phaseMod = signal;
     }
+
+    bool anyEnvelopeRunning = false;
+    for(int i = 0; i < kOperatorCount; ++i)
+    {
+        if(operators_[i].IsEnvelopeRunning())
+            anyEnvelopeRunning = true;
+    }
+
+    if(!gate_ && !anyEnvelopeRunning)
+        active_ = false;
 
     return signal * volume_;
 }
