@@ -4,7 +4,7 @@ TARGET = MarkovBox
 # Sources
 ENGINE_SOURCES = operator.cpp fm_voice.cpp	
 WAV_SOURCES = wav_writer.cpp
-CPP_SOURCES = main.cpp
+CPP_SOURCES = main.cpp $(ENGINE_SOURCES)
 
 # Library Locations
 LIBDAISY_DIR = ./libDaisy/
@@ -15,7 +15,7 @@ PC_BUILD_DIR = build_pc
 PC_TARGET = $(PC_BUILD_DIR)/$(TARGET)
 PC_CXX = g++
 PC_CXXFLAGS = -std=gnu++17 -O2 -Wall -Wextra -I$(DAISYSP_DIR)/Source -I$(DAISYSP_DIR)/Source/Utility
-PC_SOURCES = main_pc.cpp $(ENGINE_SOURCES) $(WAV_SOURCES)
+PC_SOURCES = main_pc.cpp $(ENGINE_SOURCES) $(WAV_SOURCES) $(DAISYSP_DIR)/Source/Control/adsr.cpp
 .PHONY: pc clean-pc
 
 
