@@ -1,0 +1,12 @@
+# Carrier only: useful as a clean sine reference for FFT checks.
+volume 0.5
+
+ratio 0 1.0
+level 0 0.5
+
+level 1 0.0
+level 2 0.0
+level 3 0.0
+
+note 440
+render 5 output_sine.wav
