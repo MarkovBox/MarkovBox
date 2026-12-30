@@ -10,6 +10,7 @@ constexpr float kAttackMax = 10.0f;
 constexpr float kDecayMax = 10.0f;
 constexpr float kReleaseMax = 10.0f;
 constexpr uint16_t kPotDeadband = 100;
+constexpr uint16_t kNumPots = 6;
 }
 
 DaisySeed hw;
@@ -35,16 +36,18 @@ int main(void) {
   voice.SetVolume(1);
 
   // Attack, Decay, Sustain, Release
-  AdcChannelConfig adc_cfg[4];
+  AdcChannelConfig adc_cfg[kNumPots];
   adc_cfg[0].InitSingle(seed::A0);
   adc_cfg[1].InitSingle(seed::A1);
   adc_cfg[2].InitSingle(seed::A2);
   adc_cfg[3].InitSingle(seed::A3);
-  hw.adc.Init(adc_cfg, 4);
+  adc_cfg[4].InitSingle(seed::A4);
+  adc_cfg[5].InitSingle(seed::A5);
+  hw.adc.Init(adc_cfg, kNumPots);
   hw.adc.Start();
 
-  note_button.Init(seed::D19);
-  operator_button.Init(seed::D20);
+  note_button.Init(seed::D21);
+  operator_button.Init(seed::D22);
 
   led0.Init(seed::D13, GPIO::Mode::OUTPUT);
   led1.Init(seed::D14, GPIO::Mode::OUTPUT);
@@ -52,8 +55,8 @@ int main(void) {
   hw.StartAudio(AudioCallback);
 
   int selected_operator = 0;
-  uint16_t last_raw[4];
-  for (int i = 0; i < 4; ++i)
+  uint16_t last_raw[kNumPots];
+  for (int i = 0; i < kNumPots; ++i)
     last_raw[i] = hw.adc.Get(i);
 
   voice.GetOperator(0).SetRatio(1.0);
@@ -74,7 +77,7 @@ int main(void) {
 
     if (operator_button.RisingEdge()) {
       selected_operator = (selected_operator + 1) % 4;
-      for (int i = 0; i < 4; ++i)
+      for (int i = 0; i < kNumPots; ++i)
         last_raw[i] = hw.adc.Get(i);
 
       // binary led
@@ -92,7 +95,7 @@ int main(void) {
 
     Operator &op = voice.GetOperator(selected_operator);
 
-    for (int i = 0; i < 4; ++i) {
+    for (int i = 0; i < kNumPots; ++i) {
       uint16_t raw = hw.adc.Get(i);
       int diff = static_cast<int>(raw) - static_cast<int>(last_raw[i]);
       if (diff < 0)
@@ -117,6 +120,12 @@ int main(void) {
         break;
       case 3:
         op.SetRelease(0.001f + curve * (kReleaseMax - 0.001f));
+        break;
+      case 4:
+        op.SetRatio(0.5f +n*9.5f);
+        break;
+      case 5:
+        op.SetLevel(n);
         break;
       }
     }
