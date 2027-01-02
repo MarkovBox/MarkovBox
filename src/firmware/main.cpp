@@ -1,5 +1,6 @@
 #include "daisy_seed.h"
 #include "fm_voice.hpp"
+#include "hid/encoder.h"
 #include "hid/switch.h"
 #include <cmath>
 
@@ -10,13 +11,24 @@ constexpr float kAttackMax = 10.0f;
 constexpr float kDecayMax = 10.0f;
 constexpr float kReleaseMax = 10.0f;
 constexpr uint16_t kPotDeadband = 100;
-constexpr uint16_t kNumPots = 6;
+constexpr uint16_t kNumPots = 4;
+
+const float kFmRatios[] = {0.5f, 1.0f, 1.5f, 2.0f, 2.5f, 3.0f,  3.5f,
+                           4.0f, 5.0f, 6.0f, 7.0f, 1.414f, 2.718f, 3.141f};
+constexpr int kNumRatios = 14;
+const float kFmLevels[] = {0.0f, 0.1f, 0.25f, 0.5f, 0.75f, 1.0f,
+                           1.5f, 2.0f, 2.5f, 3.0f, 4.0f};
+constexpr int kNumLevels = 11;
+
+constexpr int kNumOperators = 4;
 }
 
 DaisySeed hw;
 FMVoice voice;
 Switch operator_button;
 Switch note_button;
+Encoder ratio_encoder;
+Encoder level_encoder;
 GPIO led0, led1;
 
 void AudioCallback(AudioHandle::InputBuffer in, AudioHandle::OutputBuffer out,
@@ -41,13 +53,14 @@ int main(void) {
   adc_cfg[1].InitSingle(seed::A1);
   adc_cfg[2].InitSingle(seed::A2);
   adc_cfg[3].InitSingle(seed::A3);
-  adc_cfg[4].InitSingle(seed::A4);
-  adc_cfg[5].InitSingle(seed::A5);
   hw.adc.Init(adc_cfg, kNumPots);
   hw.adc.Start();
 
   note_button.Init(seed::D21);
   operator_button.Init(seed::D22);
+
+  ratio_encoder.Init(seed::D23, seed::D24, Pin());
+  level_encoder.Init(seed::D25, seed::D26, Pin());
 
   led0.Init(seed::D13, GPIO::Mode::OUTPUT);
   led1.Init(seed::D14, GPIO::Mode::OUTPUT);
@@ -55,25 +68,22 @@ int main(void) {
   hw.StartAudio(AudioCallback);
 
   int selected_operator = 0;
+  int ratio_index[kNumOperators] = {1, 3, 5, 1};
+  int level_index[kNumOperators] = {3, 4, 3, 2};
   uint16_t last_raw[kNumPots];
   for (int i = 0; i < kNumPots; ++i)
     last_raw[i] = hw.adc.Get(i);
 
-  voice.GetOperator(0).SetRatio(1.0);
-  voice.GetOperator(0).SetLevel(0.5);
-
-  voice.GetOperator(1).SetRatio(2.0);
-  voice.GetOperator(1).SetLevel(0.75);
-
-  voice.GetOperator(2).SetRatio(3.0);
-  voice.GetOperator(2).SetLevel(0.5);
-
-  voice.GetOperator(3).SetRatio(1.0);
-  voice.GetOperator(3).SetLevel(0.25);
+  for (int i = 0; i < kNumOperators; ++i) {
+    voice.GetOperator(i).SetRatio(kFmRatios[ratio_index[i]]);
+    voice.GetOperator(i).SetLevel(kFmLevels[level_index[i]]);
+  }
 
   while (1) {
     note_button.Debounce();
     operator_button.Debounce();
+    ratio_encoder.Debounce();
+    level_encoder.Debounce();
 
     if (operator_button.RisingEdge()) {
       selected_operator = (selected_operator + 1) % 4;
@@ -94,6 +104,24 @@ int main(void) {
       voice.NoteOff();
 
     Operator &op = voice.GetOperator(selected_operator);
+
+    int ratio_step = ratio_encoder.Increment();
+    if (ratio_step != 0) {
+      int idx = ratio_index[selected_operator] + ratio_step;
+      idx = idx < 0 ? 0 : idx;
+      idx = idx > kNumRatios ? kNumRatios - 1 : idx;
+      ratio_index[selected_operator] = idx;
+      op.SetRatio(kFmRatios[idx]);
+    }
+
+    int level_step = ratio_encoder.Increment();
+    if (ratio_step != 0) {
+      int idx = level_index[selected_operator] + level_step;
+      idx = idx < 0 ? 0 : idx;
+      idx = idx > kNumRatios ? kNumRatios - 1 : idx;
+      level_index[selected_operator] = idx;
+      op.SetRatio(kFmRatios[idx]);
+    }
 
     for (int i = 0; i < kNumPots; ++i) {
       uint16_t raw = hw.adc.Get(i);
@@ -120,12 +148,6 @@ int main(void) {
         break;
       case 3:
         op.SetRelease(0.001f + curve * (kReleaseMax - 0.001f));
-        break;
-      case 4:
-        op.SetRatio(0.5f +n*9.5f);
-        break;
-      case 5:
-        op.SetLevel(n);
         break;
       }
     }
